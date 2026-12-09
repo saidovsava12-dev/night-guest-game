@@ -7,817 +7,473 @@
 <title>BACKROOMS: НЕ ВЫХОДИ</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17150d;color:#fff;font-family:Arial,sans-serif;touch-action:none}
-canvas{display:block}
-#ui{position:fixed;inset:0;pointer-events:none}
-#top{position:absolute;top:13px;width:100%;text-align:center;text-shadow:0 2px 8px #000;letter-spacing:4px;font-size:17px}
-#status{position:absolute;top:42px;width:100%;text-align:center;font-size:11px;color:#ddd;text-shadow:0 1px 5px #000}
-#message{position:absolute;top:75px;width:100%;text-align:center;font-size:14px;color:#fff;text-shadow:0 2px 6px #000}
-#joy{position:absolute;left:20px;bottom:25px;width:125px;height:125px;border:2px solid #ffffff55;border-radius:50%;background:#ffffff12;pointer-events:auto}
-#knob{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:#ffffff55;border:2px solid #ffffff99}
-#look{position:absolute;right:0;bottom:95px;width:57%;height:68%;pointer-events:auto}
-#flash{position:absolute;right:22px;bottom:25px;width:62px;height:62px;border-radius:50%;border:2px solid #aaa;background:#28251c;color:#fff;font-size:25px;pointer-events:auto}
-#start,#dead{position:fixed;inset:0;background:rgba(8,7,4,.94);display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;z-index:10}
-.panel{max-width:420px}
-.panel h1{font-size:30px;letter-spacing:4px;color:#e3d18c;text-shadow:0 0 18px #9b7c28}
-.panel p{line-height:1.6;color:#c9c4b2;font-size:14px}
-.panel button{margin-top:15px;padding:15px 28px;background:#a18b4e;border:0;color:#17130a;font-size:16px;font-weight:bold;letter-spacing:2px;border-radius:4px}
-#dead{display:none;background:rgba(0,0,0,.94)}
-#dead h1{color:#a22;font-size:34px}
-.small{font-size:11px;color:#aaa}
+body{margin:0;overflow:hidden;background:#080807;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}
+#screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(#39351e,#090907);color:#fff;z-index:10;text-align:center;padding:25px}
+h1{font-size:clamp(38px,10vw,65px);letter-spacing:5px;color:#e5d58b;text-shadow:0 0 25px #c5a642;margin:0 0 12px}
+#screen p{color:#d0c9a8;max-width:330px;line-height:1.6}
+button{border:1px solid #d5bd68;background:#a28b37;color:#fff;padding:17px 30px;font-size:17px;font-weight:bold;letter-spacing:2px;border-radius:5px;margin-top:20px}
+#hud{display:none;position:fixed;inset:0;z-index:3;pointer-events:none;color:white}
+#joystick{position:absolute;bottom:35px;left:25px;width:125px;height:125px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff50;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#ffffff80;border:2px solid white}
+#look{position:absolute;right:0;top:0;width:58%;height:75%;pointer-events:auto;touch-action:none}
+#flash{position:absolute;right:20px;bottom:38px;pointer-events:auto;background:#222d;border:1px solid #ddd;padding:13px;border-radius:8px;font-size:13px}
+#hint{position:absolute;top:18px;left:0;right:0;text-align:center;font-size:12px;color:#ffffffaa}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffffff90}
 </style>
 </head>
 <body>
+<div id="game"></div>
 
-<div id="ui">
- <div id="top">BACKROOMS</div>
- <div id="status">УРОВЕНЬ 0 — НЕИЗВЕСТНАЯ ЗОНА</div>
- <div id="message">Найди выход. Не шуми.</div>
- <div id="joy"><div id="knob"></div></div>
- <div id="look"></div>
- <button id="flash">☼</button>
+<div id="screen">
+<h1>BACKROOMS</h1>
+<p id="message">Ты провалился в странное место.<br>Бесконечные жёлтые комнаты. И кто-то уже заметил тебя...</p>
+<button id="start">ВОЙТИ В BACKROOMS</button>
 </div>
 
-<div id="start">
- <div class="panel">
-  <h1>BACKROOMS</h1>
-  <p>Ты провалился сквозь реальность.<br>Теперь ты находишься в бесконечном лабиринте.</p>
-  <p>Жёлтые стены. Гудящие лампы. Запах сырости.<br>И кое-кто ещё здесь...</p>
-  <p><b>Найди выход. Не дай ему тебя поймать.</b></p>
-  <button id="play">ВОЙТИ В BACKROOMS</button>
-  <p class="small">Игра использует звук. Включи его для полного погружения.</p>
- </div>
+<div id="hud">
+<div id="hint">УРОВЕНЬ 0 · НЕ ОГЛЯДЫВАЙСЯ</div>
+<div id="cross"></div>
+<div id="look"></div>
+<div id="joystick"><div id="stick"></div></div>
+<button id="flash">ФОНАРИК: ВКЛ</button>
 </div>
 
-<div id="dead">
- <div class="panel">
-  <h1>ТЕБЯ НАШЛИ</h1>
-  <p>Ты слишком долго оставался на виду.</p>
-  <button id="again">ПОПРОБОВАТЬ СНОВА</button>
- </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/128/three.min.js"></script>
 <script>
-(()=>{
+(function(){
 "use strict";
 
-const startScreen=document.getElementById("start");
-const deadScreen=document.getElementById("dead");
+const screen=document.getElementById("screen");
+const startButton=document.getElementById("start");
 const message=document.getElementById("message");
-const status=document.getElementById("status");
+const hud=document.getElementById("hud");
+
+let scene,camera,renderer,playerLight;
+let running=false,gameOver=false,flashOn=true;
+let yaw=0,pitch=0;
+let joyX=0,joyY=0;
+let lastTime=0,monsterTimer=0;
+let monster,monsterCell;
+let walls=[];
+const N=13,CELL=4,HALF=N*CELL/2;
+let maze=[];
+
+function showError(text){
+ screen.style.display="flex";
+ message.textContent=text;
+ startButton.textContent="ОБНОВИТЬ СТРАНИЦУ";
+ startButton.onclick=()=>location.reload();
+}
 
 if(!window.THREE){
- document.body.innerHTML="<div style='padding:30px;color:white'>Не удалось загрузить 3D-движок. Проверь интернет и обнови страницу.</div>";
+ showError("Не удалось загрузить 3D-движок. Проверь интернет и обнови страницу.");
  return;
 }
 
-// ОСНОВА
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xb3a777);
-scene.fog=new THREE.FogExp2(0xb3a777,.018);
-
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,100);
-camera.rotation.order="YXZ";
-
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));
-renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.shadowMap.enabled=false;
-document.body.appendChild(renderer.domElement);
-
-const clock=new THREE.Clock();
-const CELL=3.4;
-const N=13;
-const HALF=N*CELL/2;
-const WALL_H=3.3;
-const PLAYER_H=1.65;
-
-const colliders=[];
-const lamps=[];
-let running=false;
-let gameOver=false;
-let flashlightOn=true;
-let audioContext=null;
-let hum=null;
-let humGain=null;
-
-// МАТЕРИАЛЫ
-function makeTexture(type){
- const canvas=document.createElement("canvas");
- canvas.width=512;
- canvas.height=512;
- const ctx=canvas.getContext("2d");
-
- if(type==="wall"){
-  ctx.fillStyle="#c7b77d";
-  ctx.fillRect(0,0,512,512);
-
-  for(let i=0;i<35000;i++){
-   const x=Math.random()*512;
-   const y=Math.random()*512;
-   const a=Math.random()*.12;
-   ctx.fillStyle=Math.random()>.5?
-    "rgba(70,54,30,"+a+")":"rgba(255,244,184,"+a+")";
-   ctx.fillRect(x,y,1+Math.random()*3,1+Math.random()*3);
-  }
-
-  for(let i=0;i<25;i++){
-   const x=Math.random()*512;
-   const y=Math.random()*512;
-   const r=15+Math.random()*65;
-   const g=ctx.createRadialGradient(x,y,2,x,y,r);
-   g.addColorStop(0,"rgba(91,70,37,.25)");
-   g.addColorStop(1,"rgba(91,70,37,0)");
-   ctx.fillStyle=g;
-   ctx.fillRect(x-r,y-r,r*2,r*2);
-  }
-
-  for(let x=0;x<512;x+=128){
-   ctx.fillStyle="rgba(80,61,32,.12)";
-   ctx.fillRect(x,0,2,512);
-  }
- }else{
-  ctx.fillStyle="#776c50";
-  ctx.fillRect(0,0,512,512);
-
-  for(let i=0;i<65000;i++){
-   const x=Math.random()*512;
-   const y=Math.random()*512;
-   const a=Math.random()*.2;
-   ctx.fillStyle=Math.random()>.5?
-    "rgba(20,18,12,"+a+")":"rgba(220,205,160,"+a+")";
-   ctx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);
-  }
- }
-
- const tex=new THREE.CanvasTexture(canvas);
- tex.wrapS=THREE.RepeatWrapping;
- tex.wrapT=THREE.RepeatWrapping;
- tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
- return tex;
+try{
+ init();
+}catch(e){
+ showError("Ошибка запуска игры: "+e.message);
+ return;
 }
 
-const wallTexture=makeTexture("wall");
-const floorTexture=makeTexture("floor");
+function init(){
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x17150d);
+ scene.fog=new THREE.FogExp2(0x77704b,0.027);
 
-wallTexture.repeat.set(1,1);
-floorTexture.repeat.set(18,18);
+ camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180);
+ camera.position.set(-HALF+CELL/2,1.65,-HALF+CELL/2);
 
-const wallMat=new THREE.MeshStandardMaterial({
- map:wallTexture,
- roughness:1
-});
-const floorMat=new THREE.MeshStandardMaterial({
- map:floorTexture,
- roughness:1
-});
-const ceilingMat=new THREE.MeshStandardMaterial({
- color:0xb8b59f,
- roughness:1
-});
-const darkMat=new THREE.MeshStandardMaterial({
- color:0x29251d,
- roughness:1
-});
-const lampMat=new THREE.MeshStandardMaterial({
- color:0xfff0c4,
- emissive:0xffd77b,
- emissiveIntensity:2
-});
+ renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ renderer.shadowMap.enabled=false;
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ document.getElementById("game").appendChild(renderer.domElement);
 
-// ОСВЕЩЕНИЕ
-scene.add(new THREE.HemisphereLight(0xffe6ae,0x51452d,1.05));
+ scene.add(new THREE.HemisphereLight(0xffedb5,0x35301c,1.15));
 
-const ambient=new THREE.AmbientLight(0xffffff,.16);
-scene.add(ambient);
+ makeTextures();
+ generateMaze();
+ buildMaze();
+ makeMonster();
+ addFlashlight();
+ addEvents();
 
-const flashlight=new THREE.SpotLight(0xffedc4,4,19,Math.PI/7,.5,1.3);
-camera.add(flashlight);
-camera.add(flashlight.target);
-flashlight.target.position.set(0,0,-1);
-scene.add(camera);
+ window.addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+ });
 
-// ГЕНЕРАЦИЯ ЛАБИРИНТА
-const grid=[];
-
-for(let r=0;r<N;r++){
- grid[r]=[];
- for(let c=0;c<N;c++){
-  grid[r][c]={
-   r,c,
-   walls:{N:true,E:true,S:true,W:true},
-   visited:false
-  };
- }
+ renderer.setAnimationLoop(animate);
 }
 
-function carveMaze(){
- const stack=[grid[0][0]];
- grid[0][0].visited=true;
+let wallMat,floorMat,ceilingMat;
 
+function makeTextures(){
+ const c=document.createElement("canvas");
+ c.width=c.height=512;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle="#b8a75e";
+ ctx.fillRect(0,0,512,512);
+
+ for(let i=0;i<6500;i++){
+  const x=Math.random()*512,y=Math.random()*512;
+  ctx.fillStyle=Math.random()>.5?"rgba(75,58,24,.10)":"rgba(240,219,135,.10)";
+  ctx.fillRect(x,y,Math.random()*9+1,Math.random()*9+1);
+ }
+ for(let i=0;i<18;i++){
+  ctx.fillStyle="rgba(75,54,23,.09)";
+  ctx.beginPath();
+  ctx.ellipse(Math.random()*512,Math.random()*512,Math.random()*65+10,Math.random()*40+10,0,0,Math.PI*2);
+  ctx.fill();
+ }
+ const wallTex=new THREE.CanvasTexture(c);
+ wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;
+ wallTex.repeat.set(1,1);
+ wallMat=new THREE.MeshStandardMaterial({map:wallTex,roughness:1});
+
+ const f=document.createElement("canvas");
+ f.width=f.height=512;
+ const fc=f.getContext("2d");
+ fc.fillStyle="#62533a";fc.fillRect(0,0,512,512);
+ for(let i=0;i<15000;i++){
+  fc.fillStyle=Math.random()>.5?"rgba(20,15,10,.2)":"rgba(180,145,90,.12)";
+  fc.fillRect(Math.random()*512,Math.random()*512,Math.random()*5+1,Math.random()*5+1);
+ }
+ const floorTex=new THREE.CanvasTexture(f);
+ floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;
+ floorTex.repeat.set(10,10);
+ floorMat=new THREE.MeshStandardMaterial({map:floorTex,roughness:1});
+ ceilingMat=new THREE.MeshStandardMaterial({color:0xbab9a4,roughness:1});
+}
+
+function generateMaze(){
+ maze=[];
+ for(let z=0;z<N;z++){
+  maze[z]=[];
+  for(let x=0;x<N;x++){
+   maze[z][x]={walls:{N:true,E:true,S:true,W:true},visited:false};
+  }
+ }
+ const stack=[[0,0]];
+ maze[0][0].visited=true;
+ const dirs=[
+  {x:0,z:-1,a:"N",b:"S"},
+  {x:1,z:0,a:"E",b:"W"},
+  {x:0,z:1,a:"S",b:"N"},
+  {x:-1,z:0,a:"W",b:"E"}
+ ];
  while(stack.length){
-  const current=stack[stack.length-1];
-  const options=[];
-  const dirs=[
-   [-1,0,"N","S"],
-   [1,0,"S","N"],
-   [0,-1,"W","E"],
-   [0,1,"E","W"]
-  ];
-
-  for(const [dr,dc,wall,opposite] of dirs){
-   const nr=current.r+dr;
-   const nc=current.c+dc;
-   if(nr>=0&&nr<N&&nc>=0&&nc<N&&!grid[nr][nc].visited){
-    options.push({cell:grid[nr][nc],wall,opposite});
-   }
-  }
-
-  if(!options.length){
-   stack.pop();
-   continue;
-  }
-
-  const next=options[Math.floor(Math.random()*options.length)];
-  current.walls[next.wall]=false;
-  next.cell.walls[next.opposite]=false;
-  next.cell.visited=true;
-  stack.push(next.cell);
+  const [x,z]=stack[stack.length-1];
+  const options=dirs.filter(d=>{
+   const nx=x+d.x,nz=z+d.z;
+   return nx>=0&&nz>=0&&nx<N&&nz<N&&!maze[nz][nx].visited;
+  });
+  if(!options.length){stack.pop();continue;}
+  const d=options[Math.floor(Math.random()*options.length)];
+  const nx=x+d.x,nz=z+d.z;
+  maze[z][x].walls[d.a]=false;
+  maze[nz][nx].walls[d.b]=false;
+  maze[nz][nx].visited=true;
+  stack.push([nx,nz]);
  }
 }
-carveMaze();
 
-function cellX(c){return (c-(N-1)/2)*CELL;}
-function cellZ(r){return (r-(N-1)/2)*CELL;}
+function addWall(x,z,w,h,d){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);
+ mesh.position.set(x,h/2,z);
+ scene.add(mesh);
+ walls.push({x,z,w,d});
+}
 
-function worldCell(x,z){
- const c=Math.floor((x+HALF)/CELL);
- const r=Math.floor((z+HALF)/CELL);
+function buildMaze(){
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(N*CELL,N*CELL),floorMat);
+ floor.rotation.x=-Math.PI/2;
+ floor.position.set(0,0,0);
+ scene.add(floor);
+
+ const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(N*CELL,N*CELL),ceilingMat);
+ ceiling.rotation.x=Math.PI/2;
+ ceiling.position.y=3.5;
+ scene.add(ceiling);
+
+ const t=.22,H=3.5;
+ for(let z=0;z<N;z++){
+  for(let x=0;x<N;x++){
+   const cx=-HALF+x*CELL+CELL/2;
+   const cz=-HALF+z*CELL+CELL/2;
+   const cell=maze[z][x];
+   if(cell.walls.N)addWall(cx,cz-CELL/2,CELL,H,t);
+   if(cell.walls.W)addWall(cx-CELL/2,cz,t,H,CELL);
+   if(z===N-1&&cell.walls.S)addWall(cx,cz+CELL/2,CELL,H,t);
+   if(x===N-1&&cell.walls.E)addWall(cx+CELL/2,cz,t,H,CELL);
+  }
+ }
+
+ // Светящиеся потолочные панели
+ for(let z=0;z<N;z++){
+  for(let x=0;x<N;x++){
+   if((x+z)%3!==0)continue;
+   const cx=-HALF+x*CELL+CELL/2;
+   const cz=-HALF+z*CELL+CELL/2;
+   const panel=new THREE.Mesh(
+    new THREE.BoxGeometry(1.7,.08,.75),
+    new THREE.MeshBasicMaterial({color:0xfff0b0})
+   );
+   panel.position.set(cx,3.43,cz);
+   scene.add(panel);
+   const light=new THREE.PointLight(0xffe6a1,1.0,9);
+   light.position.set(cx,3.1,cz);
+   scene.add(light);
+  }
+ }
+}
+
+function cellCenter(x,z){
  return {
-  r:Math.max(0,Math.min(N-1,r)),
-  c:Math.max(0,Math.min(N-1,c))
+  x:-HALF+x*CELL+CELL/2,
+  z:-HALF+z*CELL+CELL/2
  };
 }
 
-function addWall(x,z,sx,sz){
- const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(sx,WALL_H,sz),
-  wallMat
- );
- mesh.position.set(x,WALL_H/2,z);
- mesh.receiveShadow=true;
- scene.add(mesh);
+function makeMonster(){
+ monster=new THREE.Group();
+ const dark=new THREE.MeshStandardMaterial({color:0x090909,roughness:1});
+ const skin=new THREE.MeshStandardMaterial({color:0x211c18,roughness:1});
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,1.65,8),dark);
+ body.position.y=1.35;
+ monster.add(body);
 
- colliders.push({
-  x,z,hx:sx/2,hz:sz/2
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),dark);
+ head.scale.set(.8,1.3,.8);
+ head.position.y=2.35;
+ monster.add(head);
+
+ for(let side of [-1,1]){
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1.5,7),skin);
+  arm.position.set(side*.48,1.35,.12);
+  arm.rotation.z=side*.22;
+  monster.add(arm);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.1,1.1,7),dark);
+  leg.position.set(side*.18,.55,0);
+  monster.add(leg);
+ }
+ const eyeMat=new THREE.MeshBasicMaterial({color:0x9b160b});
+ for(let side of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);
+  eye.position.set(side*.12,2.4,-.27);
+  monster.add(eye);
+ }
+ scene.add(monster);
+
+ const start=cellCenter(N-1,N-1);
+ monster.position.set(start.x,0,start.z);
+ monsterCell={x:N-1,z:N-1};
+}
+
+function addFlashlight(){
+ playerLight=new THREE.SpotLight(0xffefcf,3,25,Math.PI/7,.4,1.4);
+ playerLight.position.set(0,0,0);
+ camera.add(playerLight);
+ const target=new THREE.Object3D();
+ target.position.set(0,0,-1);
+ camera.add(target);
+ playerLight.target=target;
+ scene.add(camera);
+}
+
+function addEvents(){
+ startButton.addEventListener("click",startGame);
+
+ const joy=document.getElementById("joystick");
+ const stick=document.getElementById("stick");
+ let joyPointer=null;
+
+ joy.addEventListener("pointerdown",e=>{
+  joyPointer=e.pointerId;
+  joy.setPointerCapture(e.pointerId);
+  updateJoy(e);
+ });
+ joy.addEventListener("pointermove",e=>{
+  if(e.pointerId===joyPointer)updateJoy(e);
+ });
+ function releaseJoy(e){
+  if(e.pointerId!==joyPointer)return;
+  joyPointer=null;joyX=0;joyY=0;
+  stick.style.left="34px";stick.style.top="34px";
+ }
+ joy.addEventListener("pointerup",releaseJoy);
+ joy.addEventListener("pointercancel",releaseJoy);
+
+ function updateJoy(e){
+  const r=joy.getBoundingClientRect();
+  let dx=e.clientX-(r.left+r.width/2);
+  let dy=e.clientY-(r.top+r.height/2);
+  const max=43,len=Math.hypot(dx,dy);
+  if(len>max){dx=dx/len*max;dy=dy/len*max;}
+  joyX=dx/max;
+  joyY=dy/max;
+  stick.style.left=(34+dx)+"px";
+  stick.style.top=(34+dy)+"px";
+ }
+
+ const look=document.getElementById("look");
+ let lookPointer=null,lastX=0,lastY=0;
+ look.addEventListener("pointerdown",e=>{
+  lookPointer=e.pointerId;
+  lastX=e.clientX;lastY=e.clientY;
+  look.setPointerCapture(e.pointerId);
+ });
+ look.addEventListener("pointermove",e=>{
+  if(e.pointerId!==lookPointer||!running)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;
+  lastX=e.clientX;lastY=e.clientY;
+  yaw-=dx*.006;
+  pitch-=dy*.005;
+  pitch=Math.max(-1.25,Math.min(1.25,pitch));
+ });
+ function stopLook(e){if(e.pointerId===lookPointer)lookPointer=null;}
+ look.addEventListener("pointerup",stopLook);
+ look.addEventListener("pointercancel",stopLook);
+
+ document.getElementById("flash").addEventListener("click",()=>{
+  flashOn=!flashOn;
+  playerLight.intensity=flashOn?3:0;
+  document.getElementById("flash").textContent=flashOn?"ФОНАРИК: ВКЛ":"ФОНАРИК: ВЫКЛ";
  });
 }
 
-// ПОЛ И ПОТОЛОК
-const floor=new THREE.Mesh(
- new THREE.PlaneGeometry(N*CELL,N*CELL),
- floorMat
-);
-floor.rotation.x=-Math.PI/2;
-floor.position.y=0;
-scene.add(floor);
+function startGame(){
+ if(running)return;
+ running=true;
+ gameOver=false;
+ screen.style.display="none";
+ hud.style.display="block";
 
-const ceiling=new THREE.Mesh(
- new THREE.PlaneGeometry(N*CELL,N*CELL),
- ceilingMat
-);
-ceiling.rotation.x=Math.PI/2;
-ceiling.position.y=WALL_H;
-scene.add(ceiling);
-
-// СТЕНЫ ЛАБИРИНТА
-for(let r=0;r<N;r++){
- for(let c=0;c<N;c++){
-  const cell=grid[r][c];
-  const x=cellX(c);
-  const z=cellZ(r);
-
-  if(cell.walls.N){
-   addWall(x,z-CELL/2,CELL+.12,.22);
-  }
-  if(cell.walls.W){
-   addWall(x-CELL/2,z,.22,CELL+.12);
-  }
-  if(r===N-1&&cell.walls.S){
-   addWall(x,z+CELL/2,CELL+.12,.22);
-  }
-  if(c===N-1&&cell.walls.E){
-   addWall(x+CELL/2,z,.22,CELL+.12);
-  }
- }
+ // Смотрим в сторону первого открытого прохода
+ const first=maze[0][0].walls;
+ if(!first.E)yaw=Math.PI/2;
+ else if(!first.S)yaw=Math.PI;
+ else if(!first.W)yaw=-Math.PI/2;
+ else yaw=0;
+ pitch=0;
+ camera.position.set(-HALF+CELL/2,1.65,-HALF+CELL/2);
+ camera.rotation.order="YXZ";
+ lastTime=performance.now();
 }
 
-// ДОПОЛНИТЕЛЬНЫЕ ПЯТНА И СЛЕДЫ НА ОБОЯХ
-const stainMat=new THREE.MeshBasicMaterial({
- color:0x75603c,
- transparent:true,
- opacity:.28,
- side:THREE.DoubleSide
-});
-
-for(let i=0;i<42;i++){
- const c=Math.floor(Math.random()*N);
- const r=Math.floor(Math.random()*N);
- const cell=grid[r][c];
- const side=["N","E","S","W"][Math.floor(Math.random()*4)];
- if(cell.walls[side]){
-  const stain=new THREE.Mesh(
-   new THREE.PlaneGeometry(.5+Math.random()*.8,.3+Math.random()*.7),
-   stainMat
-  );
-  const x=cellX(c);
-  const z=cellZ(r);
-  stain.position.set(x,1.4,z);
-  if(side==="N")stain.position.z=z-CELL/2-.116;
-  if(side==="S")stain.position.z=z+CELL/2+.116;
-  if(side==="E"){
-   stain.position.x=x+CELL/2+.116;
-   stain.rotation.y=Math.PI/2;
-  }
-  if(side==="W"){
-   stain.position.x=x-CELL/2-.116;
-   stain.rotation.y=Math.PI/2;
-  }
-  scene.add(stain);
- }
-}
-
-// ЛАМПЫ
-const fixtureGeo=new THREE.BoxGeometry(1.05,.08,.42);
-
-for(let r=0;r<N;r++){
- for(let c=0;c<N;c++){
-  if((r+c)%2!==0)continue;
-
-  const x=cellX(c);
-  const z=cellZ(r);
-
-  const fixture=new THREE.Mesh(fixtureGeo,lampMat);
-  fixture.position.set(x,WALL_H-.12,z);
-  scene.add(fixture);
-
-  const light=new THREE.PointLight(0xffe1a0,.75,8,2);
-  light.position.set(x,WALL_H-.35,z);
-  scene.add(light);
-
-  lamps.push({light,base:.65+Math.random()*.3,phase:Math.random()*10});
- }
- }
-}
-
-// ИГРОК
-const player={
- x:cellX(0),
- z:cellZ(0),
- yaw:0,
- pitch:0,
- radius:.28,
- speed:3.1
-};
-
-function blocked(x,z){
- for(const b of colliders){
-  const closestX=Math.max(b.x-b.hx,Math.min(x,b.x+b.hx));
-  const closestZ=Math.max(b.z-b.hz,Math.min(z,b.z+b.hz));
-  const dx=x-closestX;
-  const dz=z-closestZ;
-  if(dx*dx+dz*dz<player.radius*player.radius)return true;
+function isBlocked(x,z){
+ const radius=.34;
+ for(const w of walls){
+  const closestX=Math.max(w.x-w.w/2,Math.min(x,w.x+w.w/2));
+  const closestZ=Math.max(w.z-w.d/2,Math.min(z,w.z+w.d/2));
+  const dx=x-closestX,dz=z-closestZ;
+  if(dx*dx+dz*dz<radius*radius)return true;
  }
  return false;
 }
 
-function movePlayer(dx,dz){
- const nx=player.x+dx;
- if(!blocked(nx,player.z))player.x=nx;
-
- const nz=player.z+dz;
- if(!blocked(player.x,nz))player.z=nz;
-}
-
-// МОБИЛЬНЫЙ ДЖОЙСТИК
-const joy=document.getElementById("joy");
-const knob=document.getElementById("knob");
-
-let joyX=0,joyY=0,joyActive=false;
-
-function updateJoy(e){
- const rect=joy.getBoundingClientRect();
- const x=e.clientX-rect.left-rect.width/2;
- const y=e.clientY-rect.top-rect.height/2;
- const max=43;
- const len=Math.hypot(x,y);
- const scale=Math.min(1,max/(len||1));
- joyX=x*scale/max;
- joyY=y*scale/max;
- knob.style.left=(35+joyX*43)+"px";
- knob.style.top=(35+joyY*43)+"px";
-}
-
-joy.addEventListener("pointerdown",e=>{
- joyActive=true;
- joy.setPointerCapture(e.pointerId);
- updateJoy(e);
-});
-joy.addEventListener("pointermove",e=>{
- if(joyActive)updateJoy(e);
-});
-function stopJoy(){
- joyActive=false;
- joyX=0;
- joyY=0;
- knob.style.left="35px";
- knob.style.top="35px";
-}
-joy.addEventListener("pointerup",stopJoy);
-joy.addEventListener("pointercancel",stopJoy);
-
-// ПОВОРОТ КАМЕРЫ
-const look=document.getElementById("look");
-let looking=false;
-let lastX=0,lastY=0;
-
-look.addEventListener("pointerdown",e=>{
- looking=true;
- lastX=e.clientX;
- lastY=e.clientY;
- look.setPointerCapture(e.pointerId);
-});
-look.addEventListener("pointermove",e=>{
- if(!looking||!running)return;
- const dx=e.clientX-lastX;
- const dy=e.clientY-lastY;
- lastX=e.clientX;
- lastY=e.clientY;
-
- player.yaw-=dx*.006;
- player.pitch-=dy*.004;
- player.pitch=Math.max(-.9,Math.min(.9,player.pitch));
-});
-look.addEventListener("pointerup",()=>looking=false);
-look.addEventListener("pointercancel",()=>looking=false);
-
-// ФОНАРИК
-document.getElementById("flash").addEventListener("click",()=>{
- flashlightOn=!flashlightOn;
- flashlight.intensity=flashlightOn?4:0;
-});
-
-// КЛАВИАТУРА
-const keys={};
-addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
-addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-
-// СОЗДАНИЕ СУЩЕСТВА
-const entity=new THREE.Group();
-scene.add(entity);
-
-const entityMat=new THREE.MeshStandardMaterial({
- color:0x151411,
- roughness:1
-});
-const entitySkin=new THREE.MeshStandardMaterial({
- color:0x29251f,
- roughness:1
-});
-const entityBone=new THREE.MeshStandardMaterial({
- color:0x494237,
- roughness:1
-});
-
-function sphere(parent,x,y,z,sx,sy,sz,material){
- const mesh=new THREE.Mesh(
-  new THREE.SphereGeometry(1,12,10),
-  material
- );
- mesh.position.set(x,y,z);
- mesh.scale.set(sx,sy,sz);
- parent.add(mesh);
- return mesh;
-}
-
-function cylinder(parent,a,b,r1,r2,material){
- const start=new THREE.Vector3(...a);
- const end=new THREE.Vector3(...b);
- const direction=end.clone().sub(start);
- const mesh=new THREE.Mesh(
-  new THREE.CylinderGeometry(r2,r1,direction.length(),8),
-  material
- );
- mesh.position.copy(start).add(end).multiplyScalar(.5);
- mesh.quaternion.setFromUnitVectors(
-  new THREE.Vector3(0,1,0),
-  direction.normalize()
- );
- parent.add(mesh);
- return mesh;
-}
-
-const creatureBody=new THREE.Group();
-entity.add(creatureBody);
-
-// ТУЛОВИЩЕ
-sphere(creatureBody,0,1.65,0,.32,.72,.24,entityMat);
-sphere(creatureBody,0,2.1,0,.38,.24,.25,entitySkin);
-sphere(creatureBody,0,1.15,0,.25,.32,.2,entityMat);
-
-// ШЕЯ И ГОЛОВА
-cylinder(creatureBody,[0,2.1,0],[0,2.65,0],.12,.08,entityMat);
-const creatureHead=sphere(creatureBody,0,2.91,0,.23,.34,.22,entityMat);
-
-// ДЛИННЫЕ РУКИ
-const arms=[];
-for(const side of [-1,1]){
- const arm=new THREE.Group();
- arm.position.set(side*.3,2.12,0);
- creatureBody.add(arm);
- cylinder(arm,[0,0,0],[side*.15,-.65,0],.12,.075,entitySkin);
- cylinder(arm,[side*.15,-.65,0],[side*.28,-1.45,-.04],.075,.045,entityMat);
- sphere(arm,side*.28,-1.5,-.04,.09,.13,.08,entitySkin);
-
- for(let i=0;i<4;i++){
-  const offset=(i-1.5)*.045;
-  cylinder(
-   arm,
-   [side*.28+offset,-1.53,-.05],
-   [side*.3+offset,-1.82,-.1],
-   .025,.008,entityBone
-  );
- }
- arms.push(arm);
-}
-
-// НОГИ
-for(const side of [-1,1]){
- cylinder(creatureBody,[side*.14,1.05,0],[side*.2,.45,0],.12,.07,entityMat);
- cylinder(creatureBody,[side*.2,.45,0],[side*.22,.08,-.06],.07,.045,entitySkin);
- sphere(creatureBody,side*.22,.06,-.13,.13,.07,.2,entityMat);
-}
-
-// ВЫПИРАЮЩИЕ КОСТИ
-for(let i=0;i<6;i++){
- const y=2-i*.19;
- cylinder(creatureBody,[-.27,y,0],[-.12,y-.04,-.16],.035,.01,entityBone);
- cylinder(creatureBody,[.27,y,0],[.12,y-.04,-.16],.035,.01,entityBone);
-}
-
-entity.scale.set(1.08,1.08,1.08);
-
-// ПОИСК ПУТИ ДЛЯ СУЩЕСТВА
-function neighbors(r,c){
- const cell=grid[r][c];
- const result=[];
- if(!cell.walls.N&&r>0)result.push([r-1,c]);
- if(!cell.walls.S&&r<N-1)result.push([r+1,c]);
- if(!cell.walls.W&&c>0)result.push([r,c-1]);
- if(!cell.walls.E&&c<N-1)result.push([r,c+1]);
- return result;
-}
-
-function findPath(from,to){
- const queue=[[from[0],from[1]]];
- const visited=new Set();
- const parent=new Map();
- const key=(r,c)=>r+","+c;
- visited.add(key(from[0],from[1]));
-
+function findPath(sx,sz,tx,tz){
+ const queue=[[sx,sz]];
+ const key=(x,z)=>x+","+z;
+ const prev=new Map();
+ prev.set(key(sx,sz),null);
+ const dirs=[
+  {x:0,z:-1,a:"N"},
+  {x:1,z:0,a:"E"},
+  {x:0,z:1,a:"S"},
+  {x:-1,z:0,a:"W"}
+ ];
  while(queue.length){
-  const current=queue.shift();
-  if(current[0]===to[0]&&current[1]===to[1])break;
-
-  for(const next of neighbors(current[0],current[1])){
-   const k=key(next[0],next[1]);
-   if(visited.has(k))continue;
-   visited.add(k);
-   parent.set(k,current);
-   queue.push(next);
+  const [x,z]=queue.shift();
+  if(x===tx&&z===tz)break;
+  for(const d of dirs){
+   const nx=x+d.x,nz=z+d.z;
+   if(nx<0||nz<0||nx>=N||nz>=N)continue;
+   if(maze[z][x].walls[d.a])continue;
+   const k=key(nx,nz);
+   if(prev.has(k))continue;
+   prev.set(k,[x,z]);
+   queue.push([nx,nz]);
   }
  }
-
- const targetKey=key(to[0],to[1]);
- if(!visited.has(targetKey))return [];
-
  const path=[];
- let current=to;
- while(current[0]!==from[0]||current[1]!==from[1]){
-  path.unshift(current);
-  current=parent.get(key(current[0],current[1]));
-  if(!current)return [];
+ let cur=[tx,tz];
+ while(cur&&!(cur[0]===sx&&cur[1]===sz)){
+  path.unshift(cur);
+  cur=prev.get(key(cur[0],cur[1]));
+  if(cur===undefined)return [];
  }
  return path;
 }
 
-// ПОСТАВИТЬ СУЩЕСТВО ПОДАЛЬШЕ ОТ ИГРОКА
-let monsterCell=[N-1,N-1];
 let monsterPath=[];
-let pathTimer=0;
-let monsterSpeed=1.25;
-
-function chooseMonsterStart(){
- let best=[N-1,N-1];
- let bestDistance=-1;
- const start=[0,0];
- const queue=[[0,0,0]];
- const seen=new Set(["0,0"]);
-
- while(queue.length){
-  const [r,c,d]=queue.shift();
-  if(d>bestDistance){
-   bestDistance=d;
-   best=[r,c];
-  }
-  for(const [nr,nc] of neighbors(r,c)){
-   const k=nr+","+nc;
-   if(seen.has(k))continue;
-   seen.add(k);
-   queue.push([nr,nc,d+1]);
-  }
- }
- return best;
-}
-
-monsterCell=chooseMonsterStart();
-entity.position.set(cellX(monsterCell[1]),0,cellZ(monsterCell[0]));
-
-// ЗВУК
-function startAudio(){
- try{
-  audioContext=new (window.AudioContext||window.webkitAudioContext)();
-  hum=audioContext.createOscillator();
-  hum.type="sine";
-  hum.frequency.value=55;
-
-  humGain=audioContext.createGain();
-  humGain.gain.value=.025;
-
-  hum.connect(humGain);
-  humGain.connect(audioContext.destination);
-  hum.start();
- }catch(e){}
-}
-
-// ИГРОВОЙ ПРОЦЕСС
-let elapsed=0;
-let lastFlicker=0;
-let flickerValue=1;
-
 function updateMonster(dt){
- if(gameOver)return;
-
- pathTimer-=dt;
- const playerCell=worldCell(player.x,player.z);
-
- if(pathTimer<=0){
-  monsterPath=findPath(monsterCell,[
-   playerCell.r,playerCell.c
-  ]);
-  pathTimer=.8;
+ monsterTimer-=dt;
+ if(monsterTimer<=0){
+  const px=Math.max(0,Math.min(N-1,Math.floor((camera.position.x+HALF)/CELL)));
+  const pz=Math.max(0,Math.min(N-1,Math.floor((camera.position.z+HALF)/CELL)));
+  monsterPath=findPath(monsterCell.x,monsterCell.z,px,pz);
+  monsterTimer=.55;
  }
-
- let targetX=player.x;
- let targetZ=player.z;
-
  if(monsterPath.length){
   const next=monsterPath[0];
-  targetX=cellX(next[1]);
-  targetZ=cellZ(next[0]);
- }else if(monsterCell[0]!==playerCell.r||monsterCell[1]!==playerCell.c){
-  return;
+  const target=cellCenter(next[0],next[1]);
+  const dx=target.x-monster.position.x;
+  const dz=target.z-monster.position.z;
+  const dist=Math.hypot(dx,dz);
+  const speed=1.35;
+  if(dist<.12){
+   monsterCell={x:next[0],z:next[1]};
+   monsterPath.shift();
+  }else{
+   monster.position.x+=dx/dist*speed*dt;
+   monster.position.z+=dz/dist*speed*dt;
+  }
  }
-
- const dx=targetX-entity.position.x;
- const dz=targetZ-entity.position.z;
- const distance=Math.hypot(dx,dz);
-
- if(distance>.15){
-  const step=Math.min(distance,monsterSpeed*dt);
-  entity.position.x+=dx/distance*step;
-  entity.position.z+=dz/distance*step;
- }
-
- const current=worldCell(entity.position.x,entity.position.z);
- if(current.r!==monsterCell[0]||current.c!==monsterCell[1]){
-  monsterCell=[current.r,current.c];
-  pathTimer=0;
- }
-
- entity.lookAt(player.x,1.4,player.z);
- creatureHead.rotation.z=Math.sin(elapsed*1.6)*.05;
- arms[0].rotation.x=Math.sin(elapsed*2)*.12;
- arms[1].rotation.x=-Math.sin(elapsed*2)*.12;
-
- if(Math.hypot(player.x-entity.position.x,player.z-entity.position.z)<1.25){
-  endGame();
+ monster.lookAt(camera.position.x,1.3,camera.position.z);
+ const distance=monster.position.distanceTo(camera.position);
+ if(distance<1.25){
+  running=false;
+  gameOver=true;
+  hud.style.display="none";
+  screen.style.display="flex";
+  document.querySelector("h1").textContent="ТЫ ПОПАЛСЯ";
+  message.textContent="Существо нашло тебя. Но лабиринт никуда не исчез...";
+  startButton.textContent="ПОПРОБОВАТЬ СНОВА";
+  startButton.onclick=()=>location.reload();
  }
 }
 
-function endGame(){
- gameOver=true;
- running=false;
- deadScreen.style.display="flex";
- stopJoy();
-}
+function animate(time){
+ if(!renderer)return;
+ const dt=Math.min((time-lastTime)/1000,.05);
+ lastTime=time;
 
-// ЛАМПЫ МЕРЦАЮТ
-function updateLights(dt){
- for(const lamp of lamps){
-  const wave=Math.sin(elapsed*2.1+lamp.phase);
-  const random=Math.random();
-  let intensity=lamp.base*(.94+wave*.05);
+ if(running&&!gameOver){
+  camera.rotation.order="YXZ";
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
 
-  if(random<.003)intensity*=.12;
-  if(random<.001)intensity=0;
+  const forward=-joyY;
+  const strafe=joyX;
+  const speed=3.4;
+  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*speed*dt;
+  const dz=(-Math.cos(yaw)*forward+Math.sin(yaw)*strafe)*speed*dt;
 
-  lamp.light.intensity=intensity;
- }
-}
-
-// СТАРТ И ПЕРЕЗАПУСК
-function resetGame(){
- player.x=cellX(0);
- player.z=cellZ(0);
- player.yaw=0;
- player.pitch=0;
-
- monsterCell=chooseMonsterStart();
- entity.position.set(cellX(monsterCell[1]),0,cellZ(monsterCell[0]));
- monsterPath=[];
- pathTimer=0;
- gameOver=false;
- elapsed=0;
- deadScreen.style.display="none";
- message.textContent="Найди выход. Не шуми.";
-}
-
-document.getElementById("play").addEventListener("click",()=>{
- startScreen.style.display="none";
- startAudio();
- running=true;
- clock.getDelta();
-});
-document.getElementById("again").addEventListener("click",()=>{
- resetGame();
- startAudio();
- running=true;
- clock.getDelta();
-});
-
-// ГЛАВНЫЙ ЦИКЛ
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- elapsed+=dt;
-
- if(running){
-  let forward=-joyY;
-  let side=joyX;
-
-  if(keys.w||keys.arrowup)forward=1;
-  if(keys.s||keys.arrowdown)forward=-1;
-  if(keys.a||keys.arrowleft)side=-1;
-  if(keys.d||keys.arrowright)side=1;
-
-  const len=Math.hypot(forward,side)||1;
-  forward/=len;
-  side/=len;
-
-  const speed=player.speed*dt;
-  const dx=(Math.sin(player.yaw)*forward+
-   Math.cos(player.yaw)*side)*speed;
-  const dz=(-Math.cos(player.yaw)*forward+
-   Math.sin(player.yaw)*side)*speed;
-
-  movePlayer(dx,dz);
-
-  camera.position.set(player.x,PLAYER_H,player.z);
-  camera.rotation.y=player.yaw;
-  camera.rotation.x=player.pitch;
+  if(!isBlocked(camera.position.x+dx,camera.position.z))
+   camera.position.x+=dx;
+  if(!isBlocked(camera.position.x,camera.position.z+dz))
+   camera.position.z+=dz;
 
   updateMonster(dt);
-  updateLights(dt);
-
-  const cell=worldCell(player.x,player.z);
-  status.textContent="УРОВЕНЬ 0 — КОМНАТА "+(cell.r*N+cell.c+1);
  }
-
  renderer.render(scene,camera);
 }
-animate();
-
-// ИЗМЕНЕНИЕ РАЗМЕРА ЭКРАНА
-addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));
-});
-
 })();
 </script>
 </body>
