@@ -7,240 +7,308 @@
 <title>НОЧНОЙ ГОСТЬ</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#050605;color:white;font-family:Arial}
+body{margin:0;overflow:hidden;background:#050505;color:white;font-family:Arial,sans-serif;touch-action:none}
 canvas{display:block}
-#menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#05050599,#050505dd),url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1200') center/cover}
-h1{font-size:clamp(38px,10vw,70px);letter-spacing:7px;text-shadow:0 0 25px #a00000;margin:0 0 12px}
-.sub{color:#aaa;letter-spacing:4px;margin-bottom:45px}
-button{background:#680d0d;color:white;border:1px solid #b33;padding:15px 35px;margin:8px;font-size:16px;letter-spacing:2px;border-radius:4px}
-button:active{background:#b00}
-#hud{display:none;position:fixed;inset:0;pointer-events:none}
-#tip{position:absolute;top:18px;width:100%;text-align:center;color:#ddd;font-size:13px;text-shadow:0 2px 4px black}
-#cross{position:absolute;left:50%;top:50%;font-size:22px;transform:translate(-50%,-50%);color:#ddd}
-#joystick{position:absolute;bottom:30px;left:25px;width:125px;height:125px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
-#stick{position:absolute;width:48px;height:48px;border-radius:50%;background:#ffffff80;left:36px;top:36px}
-#look{position:absolute;right:0;bottom:0;width:58%;height:65%;pointer-events:auto;touch-action:none}
-#hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);color:#ddd;font-size:12px;white-space:nowrap}
-#blackout{position:fixed;inset:0;background:#000;display:none;z-index:10;align-items:center;justify-content:center;text-align:center;font-size:28px;letter-spacing:4px}
+#menu{position:fixed;inset:0;z-index:5;background:radial-gradient(ellipse,#29231e,#050505 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+h1{font-size:clamp(38px,9vw,76px);letter-spacing:5px;margin:0 0 12px;text-shadow:0 0 25px #a33}
+#menu p{color:#aaa;letter-spacing:2px}
+button{background:#541b1b;color:white;border:1px solid #a34;padding:15px 32px;font-size:17px;letter-spacing:2px;border-radius:4px;margin-top:24px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2;display:none}
+#tip{position:absolute;top:20px;left:0;right:0;text-align:center;color:#ddd;font-size:13px;text-shadow:0 2px 5px black}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;background:#ddd;border-radius:50%;transform:translate(-50%,-50%)}
+#flash{position:absolute;right:20px;bottom:35px;pointer-events:auto;background:#292929;border:1px solid #aaa;border-radius:50%;width:62px;height:62px;padding:0}
+#joy{position:absolute;left:22px;bottom:30px;width:125px;height:125px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff44;pointer-events:auto;display:none}
+#stick{position:absolute;width:48px;height:48px;left:36px;top:36px;border-radius:50%;background:#ffffff55}
+#status{position:absolute;bottom:15px;left:0;right:0;text-align:center;color:#aaa;font-size:12px}
+#scare{position:fixed;inset:0;background:#000;z-index:10;display:none;align-items:center;justify-content:center;text-align:center;font-size:32px;color:#b11}
+@media(pointer:coarse){#joy{display:block}}
 </style>
 </head>
 <body>
 <div id="menu">
 <h1>НОЧНОЙ ГОСТЬ</h1>
-<div class="sub">ОН УЖЕ ЗДЕСЬ</div>
-<button id="start">НОВАЯ ИГРА</button>
-<div style="color:#aaa;font-size:12px;margin-top:20px">ГЛАВА 1 · СТАРЫЙ ДОМ</div>
+<p>ГЛАВА I — ДОМ, КОТОРОГО НЕТ НА КАРТЕ</p>
+<p>Ты здесь не один...</p>
+<button id="start">НАЧАТЬ ИГРУ</button>
 </div>
 <div id="hud">
 <div id="tip">Найди выход. Не шуми.</div>
-<div id="cross">+</div>
-<div id="joystick"><div id="stick"></div></div>
-<div id="look"></div>
-<div id="hint">ИССЛЕДУЙ ДОМ</div>
+<div id="cross"></div>
+<div id="joy"><div id="stick"></div></div>
+<button id="flash">🔦</button>
+<div id="status">СЛУШАТЕЛЬ ГДЕ-ТО РЯДОМ</div>
 </div>
-<div id="blackout"><div>ОН ТЕБЯ НАШЁЛ<br><br><button onclick="location.reload()">ЗАНОВО</button></div></div>
+<div id="scare">ОН ТЕБЯ НАШЁЛ</div>
 
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x090909);
+scene.fog=new THREE.FogExp2(0x090909,0.035);
 
-let scene,camera,renderer,monster;
-let started=false,dead=false;
-let yaw=0,pitch=0;
-let moveX=0,moveY=0;
-let last=performance.now();
-
-scene=new THREE.Scene();
-scene.background=new THREE.Color(0x080b09);
-scene.fog=new THREE.FogExp2(0x080b09,0.045);
-
-camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);
 camera.position.set(0,1.65,7);
 
-renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x9b9baf,0x21150c,1.1));
+scene.add(new THREE.HemisphereLight(0x777788,0x211710,1.1));
+const ambient=new THREE.AmbientLight(0x777777,.25);
+scene.add(ambient);
 
-const light=new THREE.PointLight(0xffc477,2,13);
-light.position.set(0,3,0);
-scene.add(light);
+const wood=new THREE.MeshStandardMaterial({color:0x493326,roughness:.95});
+const oldWood=new THREE.MeshStandardMaterial({color:0x281d18,roughness:1});
+const floorMat=new THREE.MeshStandardMaterial({color:0x39302a,roughness:1});
+const dark=new THREE.MeshStandardMaterial({color:0x111111,roughness:1});
+const skin=new THREE.MeshStandardMaterial({color:0xaaa49a,roughness:.9});
+const cloth=new THREE.MeshStandardMaterial({color:0x171719,roughness:1});
 
-const flashlight=new THREE.SpotLight(0xffedcf,55,22,Math.PI/7,.45,1.5);
-camera.add(flashlight);
-flashlight.position.set(0,0,0);
-flashlight.target.position.set(0,0,-1);
-camera.add(flashlight.target);
-scene.add(camera);
-
-function material(color,roughness=1){
-return new THREE.MeshStandardMaterial({color,roughness});
-}
-const wood=material(0x493326);
-const darkwood=material(0x211810);
-const floorMat=material(0x594334);
-const wallMat=material(0x75634d);
-const black=material(0x090909);
-const red=material(0x651313);
-
-function box(x,y,z,w,h,d,mat){
-const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-m.position.set(x,y,z);
-m.castShadow=true;
-m.receiveShadow=true;
-scene.add(m);
-return m;
+const colliders=[];
+function box(x,y,z,w,h,d,mat,solid=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;m.receiveShadow=true;
+ scene.add(m);
+ if(solid) colliders.push({x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
+ return m;
 }
 
 // Пол и потолок
-box(0,-.15,-7,14,.3,32,floorMat);
-box(0,4,-7,14,.3,32,darkwood);
+box(0,-.15,0,14,.3,32,floorMat,false);
+box(0,4,0,14,.25,32,oldWood,false);
 
-// Стены коридора
-box(-3.5,2,-7,.3,4,32,wallMat);
-box(3.5,2,-7,.3,4,32,wallMat);
+// Длинный коридор
+box(-7,2,0,.35,4,32,oldWood);
+box(7,2,0,.35,4,32,oldWood);
+box(0,2,-16,14,4,.35,oldWood);
+box(0,2,16,14,4,.35,oldWood);
 
-// Задняя стена
-box(0,2,-23,7,4,.3,wallMat);
+// Поперечные стены и проходы
+box(-4,2,-7,6,4,.3,wood);
+box(4,2,-7,6,4,.3,wood);
+box(-4,2,1,6,4,.3,wood);
+box(4,2,1,6,4,.3,wood);
+box(-4,2,9,6,4,.3,wood);
+box(4,2,9,6,4,.3,wood);
 
-// Поперечные стены и проходы в комнаты
-box(-1.7,2,-3,3.6,4,.25,wallMat);
-box(2.4,2,-3,2.2,4,.25,wallMat);
-box(-2.4,2,-10,2.2,4,.25,wallMat);
-box(1.7,2,-10,3.6,4,.25,wallMat);
-box(0,2,-16,7,4,.25,wallMat);
+// Дверные проёмы частично закрыты стенами
+box(0,2,-7,2,4,.3,oldWood);
+box(0,2,1,2,4,.3,oldWood);
+box(0,2,9,2,4,.3,oldWood);
 
-// Двери и мебель
-box(-2,1,-5,1.5,2,.15,darkwood);
-box(2.4,.7,-13,1.4,1.4,1,wood);
-box(-2.4,.5,-18,1.2,1,1.2,darkwood);
-box(0,.15,-20,2,.3,1,wood);
+// Мебель
+box(-4.8,.7,-3,2,1.4,1.4,wood);
+box(4.8,.55,5,2,1.1,1.2,oldWood);
+box(-4.8,.6,12,2,1.2,1.4,wood);
+box(4.8,.8,-12,2,1.6,1.5,oldWood);
 
-// Старые светильники
-for(let z=-2;z>-22;z-=5){
-const lamp=new THREE.PointLight(0xffa45b,.7,6);
-lamp.position.set(0,3.5,z);
-scene.add(lamp);
-box(0,3.82,z,.35,.08,.35,red);
+// Случайные доски и декор
+for(let i=0;i<18;i++){
+ const x=(Math.random()-.5)*11;
+ const z=(Math.random()-.5)*27;
+ const m=box(x,.04,z,Math.random()*1.5+.3,.08,.12,oldWood,false);
+ m.rotation.y=Math.random()*3;
 }
 
-// Монстр
-monster=new THREE.Group();
-const skin=material(0x292a27);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),skin);
-head.position.y=2.65;
-monster.add(head);
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.32,1.2,4,8),skin);
-body.position.y=1.55;
-monster.add(body);
-
-for(let side of [-1,1]){
-const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,1.35,4,6),skin);
-arm.position.set(side*.48,1.5,0);
-arm.rotation.z=side*-.13;
-monster.add(arm);
-const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.8,4,6),skin);
-leg.position.set(side*.2,.45,0);
-monster.add(leg);
-const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),red);
-eye.position.set(side*.14,2.7,-.34);
-monster.add(eye);
+// Светильники
+const lamps=[];
+for(const z of [-12,-3,6,13]){
+ const light=new THREE.PointLight(0xffbd78,1.6,8,2);
+ light.position.set(0,3.5,z);
+ light.castShadow=false;
+ scene.add(light);
+ lamps.push(light);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),
+ new THREE.MeshBasicMaterial({color:0xffd49a}));
+ bulb.position.copy(light.position);
+ scene.add(bulb);
 }
-monster.position.set(0,0,-19);
+
+// Фонарик
+const flashlight=new THREE.SpotLight(0xffe6c1,5,20,Math.PI/7,.4,1.5);
+flashlight.position.set(0,0,0);
+flashlight.target.position.set(0,0,-1);
+camera.add(flashlight);
+camera.add(flashlight.target);
+scene.add(camera);
+
+// Монстр — СЛУШАТЕЛЬ
+const monster=new THREE.Group();
 scene.add(monster);
+monster.position.set(0,0,-12);
 
-// Управление
-const joy=document.getElementById('joystick');
-const stick=document.getElementById('stick');
-let joyId=null,lookId=null,lastX=0,lastY=0;
-
-joy.addEventListener('pointerdown',e=>{
-joyId=e.pointerId;joy.setPointerCapture(joyId);
-});
-joy.addEventListener('pointermove',e=>{
-if(e.pointerId!==joyId)return;
-const r=joy.getBoundingClientRect();
-let x=e.clientX-(r.left+r.width/2);
-let y=e.clientY-(r.top+r.height/2);
-const len=Math.hypot(x,y);
-if(len>42){x=x/len*42;y=y/len*42;}
-moveX=x/42;moveY=y/42;
-stick.style.transform=`translate(${x}px,${y}px)`;
-});
-function releaseJoy(){
-joyId=null;moveX=0;moveY=0;stick.style.transform='translate(0,0)';
+function part(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1){
+ const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
 }
-joy.addEventListener('pointerup',releaseJoy);
-joy.addEventListener('pointercancel',releaseJoy);
+const body=part(monster,new THREE.CapsuleGeometry(.32,.95,5,8),cloth,0,1.35,0,.75,1.25,.65);
+const head=part(monster,new THREE.SphereGeometry(.32,16,12),skin,0,2.55,0,.8,1.15,.75);
+// Гладкая голова без глаз и рта
+const neck=part(monster,new THREE.CylinderGeometry(.13,.2,.4,8),skin,0,2.15,0);
+const armL=new THREE.Group(),armR=new THREE.Group();
+monster.add(armL,armR);
+armL.position.set(-.32,2,0);
+armR.position.set(.32,2,0);
+for(const [arm,side] of [[armL,-1],[armR,1]]){
+ part(arm,new THREE.CapsuleGeometry(.095,.85,4,7),skin,side*.08,-.55,0,1,1,1);
+ part(arm,new THREE.CapsuleGeometry(.075,.8,4,7),skin,side*.13,-1.3,0,1,1,1);
+ part(arm,new THREE.SphereGeometry(.12,8,8),skin,side*.13,-1.8,0,1,1.4,.8);
+}
+const legL=new THREE.Group(),legR=new THREE.Group();
+monster.add(legL,legR);
+legL.position.set(-.17,.85,0);
+legR.position.set(.17,.85,0);
+for(const leg of [legL,legR]){
+ part(leg,new THREE.CapsuleGeometry(.13,.7,4,7),cloth,0,-.4,0);
+ part(leg,new THREE.BoxGeometry(.25,.13,.42),dark,0,-.85,-.12);
+}
+monster.scale.set(1.25,1.25,1.25);
 
-const look=document.getElementById('look');
-look.addEventListener('pointerdown',e=>{
-lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-look.setPointerCapture(lookId);
-});
-look.addEventListener('pointermove',e=>{
-if(e.pointerId!==lookId)return;
-yaw-=(e.clientX-lastX)*.004;
-pitch-=(e.clientY-lastY)*.004;
-pitch=Math.max(-1.1,Math.min(1.1,pitch));
-lastX=e.clientX;lastY=e.clientY;
-});
-look.addEventListener('pointerup',()=>lookId=null);
-look.addEventListener('pointercancel',()=>lookId=null);
+let keys={},started=false,flashOn=true;
+let yaw=0,pitch=0;
+let joyX=0,joyY=0;
+let lastTime=0;
+let monsterSpeed=.75;
 
-const keys={};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
-document.getElementById('start').onclick=()=>{
-started=true;
-document.getElementById('menu').style.display='none';
-document.getElementById('hud').style.display='block';
-camera.position.set(0,1.65,7);
-last=performance.now();
+document.getElementById('flash').onclick=()=>{
+ flashOn=!flashOn;
+ flashlight.intensity=flashOn?5:0;
 };
 
-function animate(now){
-requestAnimationFrame(animate);
-const dt=Math.min((now-last)/1000,.04);
-last=now;
-if(started&&!dead){
-const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-let x=moveX+(keys.d?1:0)-(keys.a?1:0);
-let y=moveY+(keys.s?1:0)-(keys.w?1:0);
-let dir=forward.multiplyScalar(-y).add(right.multiplyScalar(x));
-if(dir.length()>1)dir.normalize();
-camera.position.addScaledVector(dir,3*dt);
-camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3,3);
-camera.position.z=THREE.MathUtils.clamp(camera.position.z,-22,8);
-camera.rotation.order='YXZ';
-camera.rotation.set(pitch,yaw,0);
+document.getElementById('start').onclick=()=>{
+ document.getElementById('menu').style.display='none';
+ document.getElementById('hud').style.display='block';
+ started=true;
+};
 
-const dist=camera.position.distanceTo(monster.position);
-if(dist<12){
-const target=new THREE.Vector3(camera.position.x,0,camera.position.z);
-const direction=target.sub(monster.position).normalize();
-monster.position.addScaledVector(direction,dt*(dist<5?1.5:0.65));
-monster.lookAt(camera.position.x,0,camera.position.z);
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ dragging=true;lastX=e.clientX;lastY=e.clientY;
+});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{
+ if(!dragging||!started)return;
+ yaw-=(e.clientX-lastX)*.004;
+ pitch-=(e.clientY-lastY)*.003;
+ pitch=THREE.MathUtils.clamp(pitch,-1.2,1.2);
+ lastX=e.clientX;lastY=e.clientY;
+});
+
+// Мобильный джойстик
+const joy=document.getElementById('joy');
+const stick=document.getElementById('stick');
+let joyPointer=null;
+joy.addEventListener('pointerdown',e=>{
+ joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);
+});
+joy.addEventListener('pointermove',e=>{
+ if(joyPointer!==e.pointerId)return;
+ const r=joy.getBoundingClientRect();
+ const dx=e.clientX-(r.left+r.width/2);
+ const dy=e.clientY-(r.top+r.height/2);
+ const len=Math.min(43,Math.hypot(dx,dy));
+ const a=Math.atan2(dy,dx);
+ const x=Math.cos(a)*len,y=Math.sin(a)*len;
+ stick.style.transform=`translate(${x}px,${y}px)`;
+ joyX=x/43;joyY=y/43;
+});
+function resetJoy(){
+ joyPointer=null;joyX=0;joyY=0;
+ stick.style.transform='translate(0,0)';
 }
-if(dist<1.3){
-dead=true;
-document.getElementById('blackout').style.display='flex';
+joy.addEventListener('pointerup',resetJoy);
+joy.addEventListener('pointercancel',resetJoy);
+
+function blocked(x,z){
+ const r=.32;
+ for(const b of colliders){
+  if(x+r>b.x1&&x-r<b.x2&&z+r>b.z1&&z-r<b.z2)return true;
+ }
+ return false;
 }
+
+const clock=new THREE.Clock();
+let caught=false;
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ const t=clock.elapsedTime;
+
+ if(started&&!caught){
+  camera.rotation.order='YXZ';
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+
+  let forward=(keys['w']||keys['arrowup']?-1:0)+(keys['s']||keys['arrowdown']?1:0)-joyY;
+  let side=(keys['d']||keys['arrowright']?1:0)+(keys['a']||keys['arrowleft']?-1:0)+joyX;
+  const length=Math.hypot(forward,side)||1;
+  forward/=length;side/=length;
+  const speed=keys['shift']?4.3:2.5;
+  const dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt;
+  const dz=(Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;
+
+  if(!blocked(camera.position.x+dx,camera.position.z))camera.position.x+=dx;
+  if(!blocked(camera.position.x,camera.position.z+dz))camera.position.z+=dz;
+
+  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-6.4,6.4);
+  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-15,15);
+
+  // Монстр слышит игрока и приближается
+  const mx=monster.position.x-camera.position.x;
+  const mz=monster.position.z-camera.position.z;
+  const dist=Math.hypot(mx,mz);
+  if(dist<15){
+   const angle=Math.atan2(camera.position.x-monster.position.x,camera.position.z-monster.position.z);
+   monster.rotation.y=angle;
+   const step=monsterSpeed*dt;
+   const nx=monster.position.x+Math.sin(angle)*step;
+   const nz=monster.position.z+Math.cos(angle)*step;
+   if(!blocked(nx,monster.position.z))monster.position.x=nx;
+   if(!blocked(monster.position.x,nz))monster.position.z=nz;
+   armL.rotation.x=Math.sin(t*5)*.45;
+   armR.rotation.x=-Math.sin(t*5)*.45;
+   legL.rotation.x=Math.sin(t*5)*.55;
+   legR.rotation.x=-Math.sin(t*5)*.55;
+  }
+
+  if(dist<1.25){
+   caught=true;
+   document.getElementById('scare').style.display='flex';
+   document.getElementById('scare').innerHTML='ОН ТЕБЯ НАШЁЛ<br><small>Обнови страницу, чтобы начать снова</small>';
+  }
+
+  camera.position.y=1.65+Math.sin(t*7)*.025;
+  document.getElementById('status').textContent=
+   dist<5?'ОН СОВСЕМ БЛИЗКО...':dist<11?'Кажется, он тебя слышит...':'СЛУШАТЕЛЬ ГДЕ-ТО РЯДОМ';
+
+  // Мерцание ламп
+  lamps.forEach((l,i)=>{
+   l.intensity=1.3+Math.sin(t*2+i*7)*.18+(Math.random()<.003?-1:0);
+  });
+ }
+
+ renderer.render(scene,camera);
 }
-renderer.render(scene,camera);
-}
-requestAnimationFrame(animate);
+animate();
 
 addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
 </html>
+
